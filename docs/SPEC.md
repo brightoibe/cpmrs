@@ -117,7 +117,7 @@ Use **FHIR R4 as the exchange format and as the canonical model for clinical/pat
 | Prescription | `MedicationRequest` |
 | Dispense event | `MedicationDispense` |
 | Viral load result | `Observation` (LOINC) |
-| HIV test / TB screen | `Observation` / `QuestionnaireResponse` |
+| HIV test / TB screen / any service form | `Questionnaire` + `QuestionnaireResponse` + `Encounter`, extracted `Observation`s (see F12) |
 | Appointment | `Appointment` |
 | Referral | `ServiceRequest` / `Task` |
 | SOAP encounter | `Encounter`, `Observation`, `Condition`, `Procedure` |
@@ -193,17 +193,18 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 | F09 | CPMRS → OpenMRS dispense feed (pull API) + VL result ingestion | P1 |
 | F10 | Patient dashboard + alert/flagging engine (VL due, appointments, refills) | P1 |
 | F11 | Appointment booking + SMS/WhatsApp reminders | P1 |
-| F12 | HIV testing & TB screening with referral to facility | P1 |
+| F12 | **Dynamic Forms: form builder + runtime** (FHIR `Questionnaire` / `QuestionnaireResponse`, publish, versioning, dashboard forms) | P1 |
+| F12a | HIV Testing Service (HTS) intake & TB screening **as published forms** (+ referral triggers); further forms (EAC, NCD) added by admins | P1 |
 | F13 | Stock management & expiry tracking (programme + retail stock) | P2 (in release 1) |
 | F14 | Reports & performance dashboards (programme managers) | P1/P2 |
 | F15 | Sales/POS & payments | P2 (needed for "end-to-end" – see §14) |
 | F16 | Informal credit ("Book") sales | P3 |
-| F17 | Quick SOAP encounter (+ procedure & nursing notes) | P3 |
+| F17 | Quick SOAP encounter (+ procedure & nursing notes) – delivered as a form on F12 | P3 |
 | F18 | Referral & follow-up loops | P3 (basic referral in F12) |
 | F19 | Prescription scan upload | P3 |
 | F20 | Kotlin Android app | Later |
 
-> Suggested build order: F01 → F02 → F03 → F04 → F05 → F06 → F07 → F08 → F09 → F10 → F11 → F12 → F13 → F14 → … Each feature gets its own detailed spec section (user stories, data, API, UI, acceptance criteria, offline behaviour, tests) in §15 before it is built.
+> Suggested build order: F01 → F02 → F03 → F04 → F05 → F06 → F07 → F08 → F09 → F10 → F11 → F12 → F12a → F13 → F14 → … Each feature gets its own detailed spec section (user stories, data, API, UI, acceptance criteria, offline behaviour, tests) in §15 before it is built.
 
 ---
 
@@ -248,8 +249,11 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 - Book/reschedule/cancel; reminders via SMS/WhatsApp queued on server (requires online); message templates; delivery status; opt-out.
 - Offline: appointments created offline; reminders sent after sync **[limitation to confirm]**.
 
-### F12 HIV testing & TB screening
-- Tap-based checklist; test outcome capture (reactive/non-reactive); TB symptom screen (cough, fever, weight loss, night sweats); positive/presumptive → referral to facility with referral slip and tracking.
+### F12 Dynamic forms (form builder & runtime)
+- Admins build, preview, version and publish FHIR `Questionnaire` forms (types, skip logic, calculations, option lists, question library) with no software release; published forms appear on the patient dashboard for permitted roles and work offline; submissions become `QuestionnaireResponse` + `Encounter` + extracted `Observation`s. Every form has encounter date, provider, location, entered by, date entered. Full spec: [features/F12-dynamic-forms.md](features/F12-dynamic-forms.md).
+
+### F12a HIV testing & TB screening (as forms)
+- First forms built with F12: HTS Client Intake and TB symptom screen (tap-based checklist; reactive/presumptive outcome → referral to facility with slip and tracking via form triggers). Later: EAC, NCD, SOAP (F17) built the same way.
 
 ### F13 Stock & expiry
 - Separate stock pools: *HIV programme stock* (supplied via programme, not sold, accountable) vs *retail stock*.
@@ -350,7 +354,8 @@ Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `de
 - [ ] F09 Dispense feed & VL ingestion
 - [ ] F10 Patient dashboard & alerts
 - [ ] F11 Appointments & reminders
-- [ ] F12 HIV testing & TB screening
+- [~] F12 Dynamic forms (builder + runtime) – **draft written**: [features/F12-dynamic-forms.md](features/F12-dynamic-forms.md)
+- [ ] F12a HTS & TB screening forms
 - [ ] F13 Stock & expiry
 - [ ] F14 Reports & dashboards
 - [ ] F15–F19 Retail extras
