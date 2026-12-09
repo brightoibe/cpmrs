@@ -9,7 +9,7 @@ Offline-first pharmacy management system for retail community pharmacies support
 
 | Folder | Contents |
 |---|---|
-| [`docs/`](docs) | Master specification ([SPEC.md](docs/SPEC.md)) and one detailed spec per feature in [`docs/features/`](docs/features) |
+| [`docs/`](docs) | Master specification ([SPEC.md](docs/SPEC.md)), [architecture](docs/ARCHITECTURE.md), [decision records](docs/adr), and one detailed spec per feature in [`docs/features/`](docs/features) |
 | `docs/source/` | Original source documents and EMR form templates |
 | `backend/` | Spring Boot (Java 21) API, FHIR endpoints, sync service |
 | `frontend/` | React + TypeScript + Tailwind offline-capable PWA |

@@ -68,6 +68,8 @@ CPMRS is a pharmacy management system for retail community pharmacies in Nigeria
 
 ## 4. High-level Architecture
 
+> The detailed architecture (principles, module map and tiers, extension points, events and outbox, frontend structure, compatibility rules, quality gates, "how to add things") is in [ARCHITECTURE.md](ARCHITECTURE.md), with decisions recorded in [adr/](adr/). This section is the overview.
+
 ```
  ┌────────────── Retail pharmacy (laptop / tablet) ─────────────┐
  │  Browser PWA (React + TS + Tailwind)                          │
