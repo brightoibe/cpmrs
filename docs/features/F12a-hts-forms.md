@@ -220,7 +220,7 @@ Feedback from the facility (Part B returned electronically) is a later release (
 | **Mode 1: FHIR (preferred)** | FHIR R4 **transaction Bundle**: `Patient` (with CPMRS ID and HTS client code as identifiers), `Encounter` (HTS), `Observation`s (HIV final status, recency, pregnancy, TB/STI screening scores), `ServiceRequest` (the referral, `intent=order`, reason HIV-positive), `Practitioner`/`Organization` (pharmacy). Bundle identifier gives idempotency |
 | **Mode 2: REST JSON (fallback)** | A flat JSON payload (documented schema, versioned) posted to a configured endpoint, built from the same data; used when a facility's OpenMRS cannot accept FHIR |
 | **Amendments** | If the creator edits a shared response, the update is re-sent (new bundle version); the receiving system sees the latest and the history |
-| **Minimum necessary** | Only referral-relevant data is sent, not the whole HTS form. Full list in the integration spec **[OPEN Q11]** |
+| **Attached forms (decided)** | For **positive** HTS and **presumptive TB** clients, the referral goes **with the service forms** (HTS response, TB screening response and their Observations), see [F18](F18-referrals.md) BR15. Other referrals send the referral only |
 | **Failure** | Visible "Referral delivery: pending / sent / failed (reason)" status on the dashboard and admin console; manual **Retry** |
 | **Patient matching** | The CPMRS client may not exist in the facility's OpenMRS. The receiving module matches (name, sex, DOB, phone, code), else creates a new patient. Matching is **on the OpenMRS side**, out of CPMRS scope **[OPEN Q12]** |
 
@@ -338,7 +338,7 @@ Feature: HTS form on the platform
 | Q8 | *Category of clients*: options? (blank on the form) |
 | Q9 | **Index testing:** is index contact elicitation needed in pharmacies in release 1 (out of scope for now)? |
 | Q10 | ~~Referral form~~ **Answered:** HTS 005 supplied; see [F18](F18-referrals.md). |
-| Q11 | What must be sent to OpenMRS: only the referral, or also the HTS result and risk/TB/STI data? Does the facility need them for linkage? |
+| Q11 | ~~What goes to OpenMRS~~ **Answered:** referral plus the service forms for positive and presumptive TB clients (F18 BR15). Open: whole HTS form or only the TB section for presumptive TB (F18 Q11). |
 | Q12 | When the client is not in the facility's OpenMRS, will the OpenMRS side create the patient from the referral? Who owns the matching rules? |
 | Q13 | Do you have the **national/PEPFAR HTS data dictionary** (codes for each HTS variable)? |
 | Q14 | Does CPMRS need to send **HTS reporting** (e.g. DHIS2/NDR counts)? Out of scope for now. |

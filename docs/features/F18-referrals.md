@@ -15,7 +15,7 @@ The national paper form has **Part A (referral slip)**, filled by the referring 
 ## 1. User story
 
 > **Sarah** (nurse) finds a client HIV positive. She opens **Refer client**, picks the service the client needs (e.g. *ART*), the receiving facility and a contact person. The client's name, age, sex, code, phone and HIV status are already filled in. She saves, prints the slip for the client, and the referral goes to the facility's OpenMRS at the next sync.
-> Two weeks later the client returns with the completed slip. Sarah opens the referral, records **Part B** (service provided, completed Y/N, follow-up needed), and the referral is closed. If it is not completed, CPMRS reminds the pharmacy to follow up.
+> Two weeks later the client returns with the completed slip. Sarah opens the referral, records **Part B** (service provided, completed Y/N, follow-up needed), and the referral is closed. Referrals still open show in the pharmacy's referral worklist.
 > **Musa** (pharmacist) sees a stable client with an unsuppressed viral load. He refers the client back to the facility with service **30. Discontinued from DSD**, reason *e) Unsuppressed viral load*, and the client's status changes to "returned to facility".
 
 ---
@@ -26,17 +26,18 @@ The national paper form has **Part A (referral slip)**, filled by the referring 
 |---|---|
 | BR1 | **One referral per service needed** (as on the paper form). The user may tick several services in one go; CPMRS creates one referral per service, sharing the client and receiving-organisation details, so each has its own status and outcome. |
 | BR2 | A referral has **Part A** (referring) and **Part B** (services provided). Both are published F12 forms, so an admin can add or remove variables. They are linked by a **referral ID** (UUID plus a readable referral number). |
-| BR3 | **Status:** `draft` → `issued` (Part A submitted) → `sent` (delivered to the facility's OpenMRS, if shared) → `completed` (Part B recorded, service completed = Yes) / `not_completed` (Part B = No) / `cancelled` / `expired` (no Part B after N days **[OPEN Q6]**). |
+| BR3 | **Status:** `draft` → `issued` (Part A submitted) → `sent` (delivered to the facility's OpenMRS, if shared) → `completed` (Part B recorded, service completed = Yes) / `not_completed` (Part B = No) / `cancelled` / `expired`. **Expiry and overdue limits are deferred** (decided: "we will figure this out later"); they will be configurable, with no default in release 1. |
 | BR4 | **Prefilled Part A** from the client record and the source form: name, code/unique ID/hospital no., address, phone, age, sex, HIV status, referring unit/facility (the pharmacy), person referring and designation (the logged-in user), date (encounter date). Editable only where the paper form is free text. |
 | BR5 | **HIV status** is one of: *Negative*, *Known positive not on ART*, *Known positive on ART*, *New positive*. It is **suggested by CPMRS** (HTS final status, ART enrolment) and the user can change it. |
 | BR6 | **Services needed** use the 31 national service categories (§4). One service per referral. Service **30. Discontinued from DSD** requires one or more of the reasons a–i. Service **31. Others** requires a text description. |
 | BR7 | **Receiving organisation** is chosen from the **facility/organisation registry** (name, address, phone, optional OpenMRS delivery mode) or entered as free text for an organisation not on the platform (e.g. a CBO, legal-aid office). |
-| BR8 | **Part B** is recorded by (a) the **referring pharmacy**, copying from the returned paper slip, or (b) a receiving organisation using CPMRS, or (c) later, the facility's OpenMRS sending the outcome back (**[OPEN Q5]**). Each Part B row = *service provided*, *completed Y/N*, *type of follow-up needed*, with date, name of service provider, phone and comments. |
-| BR9 | **Incoming referrals:** another organisation may refer a client **to the pharmacy** (e.g. service **16. Pharmacy**). The pharmacy records the paper Part A as an *incoming referral* (this may also create a walk-in client, F12 BR13), then completes Part B and returns it. |
+| BR8 | **Part B** is recorded by the **referring pharmacy**, copying from the returned paper slip. Whether OpenMRS sends the outcome back electronically is **deferred** (decided: later). Each Part B row = *service provided*, *completed Y/N*, *type of follow-up needed*, with date, name of service provider, phone and comments. |
+| BR9 | **Pharmacies refer to any of the 31 services (decided), but receive clients only from OpenMRS.** There is no "incoming referral" form in CPMRS. Clients arrive through the OpenMRS push (F06, devolution to a pharmacy). Receiving paper referrals from other organisations is out of scope. |
 | BR10 | **Edit rules** are as for all forms: creator edits at any time, with *Updated by / Date updated* and a field-level change log (F12 BR10). Once Part B is recorded the status is derived from it, so changing Part B updates the status and the history. |
-| BR11 | **Referral slip printing:** Part A can be printed or saved as PDF in the layout of the national form (HTS 005), with a **QR code** carrying the referral number **[OPEN Q4]**, plus a blank Part B for the receiving organisation. Printing is audit-logged. |
+| BR11 | **Referral slip printing:** Part A can be printed or saved as PDF in the layout of the national form (HTS 005), plus a blank Part B for the receiving organisation. **No QR code (decided).** Printing is audit-logged. Whether the layout must match the paper form exactly is still open (Q4). |
 | BR12 | **Referral is free (programme service)**, billing class `PROGRAMME`, 0.00 (F13). |
-| BR13 | **Follow-up:** `issued` or `sent` referrals not closed within N days appear as an alert on the client dashboard and in a **Referral worklist** for the pharmacy; the pharmacist can book a tracing call/visit (F11). |
+| BR13 | **Follow-up:** referrals still `issued` or `sent` appear on the client dashboard and in a **Referral worklist** for the pharmacy. The overdue alert threshold is **deferred** (decided); until set, the worklist is sorted by age with no alert. |
+| BR15 | **Attached service forms (decided).** For **HIV-positive** clients and **presumptive TB** clients, the referral is sent **together with the service forms** that led to it: the HTS form response (positive) and the TB screening response (presumptive TB), including their extracted Observations. Which forms are attached is **configurable per referral service** (§6.1), so the admin can add rules later. Other referrals send the referral only. Viral load and the clinical summary are **not** part of this package (not requested). |
 | BR14 | **Confidentiality:** the HIV status and reason are sensitive. Only users with access to the form see them; only the **minimum data** needed (§6) goes to the facility, and only if the client **agreed to share** (consent item). |
 
 ---
@@ -103,7 +104,7 @@ The national paper form has **Part A (referral slip)**, filled by the referring 
 
 **Reasons for 30 (Discontinued from DSD):** a) Poor adherence · b) Adverse drug reactions · c) Presumptive TB · d) Presence of OIs · e) Unsuppressed viral load · f) Pregnancy · g) Other co-morbidities · h) Self referral · i) Others (specify).
 
-The list is an **admin-managed option list** (F12 §5.3), so it can change without a release. Six items are boxed in red on the form you shared (3, 9, 14, 15, 28, 30); I need to know why **[OPEN Q1]**.
+The list is an **admin-managed option list** (F12 §5.3), so it can change without a release. **Pharmacies may refer to any of the 31 services (decided).** The red boxes on the form (3, 9, 14, 15, 28, 30) carry no meaning for CPMRS.
 
 ---
 
@@ -115,7 +116,7 @@ The list is an **admin-managed option list** (F12 §5.3), so it can change witho
 | HTS: negative with sex-partner risk ≥1 | F12a R2 | **14 PrEP** |
 | HTS or TB screen: TB score ≥1 | F12a R3 | **7 TB services** |
 | HTS: STI score ≥1 | F12a R4 | **6 STI services** |
-| Client dashboard, **Return to facility** (F06/F10) | Pharmacist action, or the alert engine (VL unsuppressed, new OI, side effects, pregnancy, presumptive TB, poor adherence) | **30 Discontinued from DSD**, reasons ticked from the alert; client status becomes *returned to facility*; ART dispensing is blocked until the facility recalls the client (F06) |
+| Client dashboard, **Return to facility** (F06/F10) | Pharmacist action, or the alert engine (VL unsuppressed, new OI, side effects, pregnancy, presumptive TB, poor adherence) | **30 Discontinued from DSD**, reasons ticked from the alert; the referral is issued and recorded on the dashboard. The effect on the client's active status and on dispensing is **deferred (decided)**; the existing F06a "block, return to facility" flag rules still apply meanwhile |
 | Dashboard **Refer client** | Manual | Any of the 31 services |
 
 The pharmacist can edit or decline a suggested referral (reason recorded).
@@ -133,9 +134,10 @@ Follows F12a §6.2 (decided: FHIR or REST JSON, sent at the next sync, asynchron
 | **When** | Part A is `issued`, consent is Yes, and the receiving facility has a configured OpenMRS |
 | **FHIR mode** | Transaction Bundle: `Patient`, `Practitioner`, `Organization` (pharmacy), **`ServiceRequest`** (one per referral: `category` = national service code, `reasonCode` = DSD reasons, `requester`, `performer` = receiving org, `status`/`intent=order`), `Observation` (HIV status), `Task` (referral tracking, status `requested`) |
 | **REST JSON mode** | Same content as a versioned flat JSON, posted to the facility endpoint |
-| **Return of Part B** | Receiving facility updates the `Task` (`completed`/`rejected` with `output`); CPMRS pulls or receives it and fills Part B *(later release, OPEN Q5)*. Until then, Part B is entered by the pharmacy from the paper slip |
+| **Return of Part B** | Deferred. Until decided, Part B is entered by the pharmacy from the paper slip. The `Task` is included in the bundle so the facility can update it when the electronic return is added |
 | **Not on platform** | Paper slip only; no data leaves CPMRS |
-| **Minimum data** | Client identifiers and contact, HIV status, service needed, reason, referring pharmacy, comments. HTS answers are **not** sent unless the facility needs them **[OPEN Q2]** |
+| **Attached forms (BR15)** | Positive HTS: the HTS `QuestionnaireResponse`, its `Encounter` and extracted `Observation`s (HIV test results, recency, pregnancy, TB/STI screening, risk scores). Presumptive TB: the TB screening `QuestionnaireResponse` and Observations. Added to the same transaction Bundle (FHIR) or as a `forms` array (REST JSON) |
+| **Minimum data** | Other referrals: client identifiers and contact, HIV status, service needed, reason, referring pharmacy, comments |
 | **Idempotency** | Bundle identifier = referral ID + version; amendments resend |
 
 ---
@@ -148,8 +150,7 @@ Follows F12a §6.2 (decided: FHIR or REST JSON, sent at the next sync, asynchron
 | **Client dashboard → Referrals** | List: referral no., service, receiving org, date, status badge (issued/sent/completed/not completed), Part B summary |
 | **Referral worklist** (pharmacy) | Open referrals sorted by age, filter by status/service, **Record Part B**, **Retry sending**, **Trace client** |
 | **Record Part B** | Rows of services provided, completed Y/N, follow-up, date, provider, comments |
-| **Incoming referrals** | Create from paper Part A, then complete Part B |
-| **Admin** | Service list, facility/organisation registry, delivery mode, expiry days |
+| **Admin** | Service list, facility/organisation registry, delivery mode, attached-form rules per service |
 
 ---
 
@@ -157,7 +158,9 @@ Follows F12a §6.2 (decided: FHIR or REST JSON, sent at the next sync, asynchron
 
 | Table | Key columns |
 |---|---|
-| `referral` | id (UUIDv7), number, client_id, pharmacy_id, direction (`OUT`/`IN`), service_code, receiving_org_id, receiving_org_text, hiv_status, status, issued_at, closed_at, part_a_response_id, part_b_response_id, source_response_id, delivery_status, delivery_mode, consent_share |
+| `referral` | id (UUIDv7), number, client_id, pharmacy_id, service_code, receiving_org_id, receiving_org_text, hiv_status, status, issued_at, closed_at, part_a_response_id, part_b_response_id, source_response_id, delivery_status, delivery_mode, consent_share |
+| `referral_attachment_rule` | service_code, form_id, condition (FHIRPath, e.g. HTS final status = Positive; TB presumptive = true), active |
+| `referral_attached_response` | referral_id, form_response_id |
 | `referral_dsd_reason` | referral_id, reason_code (a–i), other_text |
 | `referral_service_provided` | referral_id, service_text, completed (Y/N), follow_up_type |
 | `organisation` | id, name, type (`FACILITY`/`CBO`/`OTHER`), address, phone, openmrs_base_url, delivery_mode, active |
@@ -211,6 +214,21 @@ Feature: Client referrals (HTS 005)
     Then a ServiceRequest bundle is sent
     And the referral shows "Sent"
 
+  Scenario: Positive HTS referral carries the HTS form
+    Given an HTS response with final status Positive and a referral for service "2. Antiretroviral therapy"
+    When the pharmacy syncs
+    Then the Bundle contains the referral, the HTS QuestionnaireResponse, its Encounter and its Observations
+
+  Scenario: Presumptive TB referral carries the TB screening form
+    Given a TB screening response with presumptive TB and a referral for service "7. TB services"
+    When the pharmacy syncs
+    Then the Bundle contains the referral and the TB screening response with its Observations
+
+  Scenario: Other referral sends the referral only
+    Given a referral for service "25. Social services"
+    When the pharmacy syncs
+    Then no service form is attached
+
   Scenario: No consent, no transmission
     Given the client did not agree to share
     Then the referral stays on paper only and nothing is sent
@@ -220,30 +238,30 @@ Feature: Client referrals (HTS 005)
     When the nurse records "ART initiation, completed Yes, follow-up: adherence visit"
     Then the referral status becomes "Completed"
 
-  Scenario: Overdue referral
-    Given a referral issued more than the expiry days ago with no Part B
-    Then an alert shows on the client dashboard
-    And the referral appears in the worklist
+  Scenario: Pharmacy can refer to any service
+    When the nurse opens "Refer client"
+    Then all 31 services can be selected
 
-  Scenario: Incoming referral
-    Given a client brings a paper referral for service "16. Pharmacy"
-    When the pharmacist records it and completes Part B
-    Then the referral is closed and visible on the dashboard
+  Scenario: Clients arrive only from OpenMRS
+    Then there is no screen to create an incoming referral
+    And new clients for the pharmacy arrive through the OpenMRS push (F06)
 ```
 
 ---
 
 ## 11. Open questions
 
+**Answered:** pharmacies refer to any of the 31 services and receive clients only from OpenMRS (BR9); for HIV-positive and presumptive TB clients the referral goes with the service forms (BR15); no QR code (BR11). Red boxes ignored.
+
+**Deferred (decided: "we will figure this out later"):** electronic return of Part B from OpenMRS; overdue and expiry limits; what happens to the client's active status and dispensing when returned to facility (service 30).
+
 | # | Question |
 |---|---|
-| Q1 | **Red boxes:** services 3, 9, 14, 15, 28 and 30 are outlined in red on your copy. What does that mean? (Services pharmacies provide or receive? Services that need special handling? Missing in the older version?) Which of the 31 services should pharmacies be able to **refer to** and **receive** (service 16 *Pharmacy* in particular)? |
-| Q2 | **What goes to the facility:** is the referral enough, or must HTS answers, VL values or the clinical summary also go? |
 | Q3 | **Signature:** is electronic *entered by* enough in place of the paper signature? |
-| Q4 | **Printing:** must the slip match the paper form exactly (A4)? A QR code on the slip so the facility can scan the referral number: useful? |
-| Q5 | **Part B from the facility:** in release 1, will pharmacy staff always enter it from the returned slip, or will OpenMRS send it back electronically? |
-| Q6 | **Overdue limit:** after how many days without Part B do we alert (e.g. 14 days) and when does a referral expire? |
-| Q7 | **Receiving organisation registry:** do we hold only facilities (from the OpenMRS facility list), or also CBOs, legal-aid and other organisations that receive referrals? Who maintains it? |
-| Q8 | **Return to facility (service 30):** after referral, is the client automatically removed from the pharmacy's active list, or does it wait until the facility acknowledges? Does CPMRS block dispensing straight away? |
-| Q9 | ~~Which identifiers on the slip~~ **Answered:** whichever identifier types the admin marks *show on slip* ([F05a](F05a-patient-identifiers.md)). |
-| Q10 | The paper form says *one form per service needed*. Should CPMRS also print one slip per service, or one slip listing all services? |
+| Q4 | **Slip layout:** must the printed slip match the paper form exactly (A4), or is a clean CPMRS layout with the same fields acceptable? |
+| Q7 | **Receiving organisation registry:** only facilities (from the OpenMRS facility list), or also CBOs, legal-aid and other organisations? Who maintains the list? |
+| Q10 | The paper form says *one form per service needed*. Print one slip per service, or one slip listing all services? |
+| Q11 | **Presumptive TB found inside the HTS form:** send the whole HTS form, or only the TB screening section? (HTS also holds sensitive sexual-history answers.) |
+| Q12 | **Consent to share:** I added a "client agreed to share" item that is not on the paper form. Do you want it, or is sharing with the facility always allowed for these referrals? |
+| Q13 | **Presumptive TB definition:** TB screening score ≥1 on the HTS form (as on the paper form)? Will there also be a standalone TB screening form, and does the same rule apply? |
+| Q14 | **Return to facility:** until the rules are decided, should the pharmacist be warned that dispensing may be inappropriate, or nothing at all? |

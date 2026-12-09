@@ -200,7 +200,7 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 | F15 | Sales/POS & payments for **retail** items and services only; programme items are always 0.00 and cannot be paid for (F13); mixed-visit receipts | P2 (needed for "end-to-end" – see §14) |
 | F16 | Informal credit ("Book") sales | P3 |
 | F17 | Quick SOAP encounter (+ procedure & nursing notes) – delivered as a form on F12 | P3 |
-| F18 | **Client referrals** (national HTS 005: Part A slip + Part B feedback, 31 services, return-to-facility, printing, OpenMRS delivery) | P1 (needed by HTS and DSD discontinuation) |
+| F18 | **Client referrals** (national HTS 005: Part A slip + Part B, 31 services, return-to-facility, printing, OpenMRS delivery with service forms attached) | P1 (needed by HTS and DSD discontinuation) |
 | F19 | Prescription scan upload | P3 |
 | F20 | Kotlin Android app | Later |
 
@@ -266,7 +266,7 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 - Dispense line list, active/devolved clients, VL cascade, referral outcomes, **programme commodity consumption and stock ledger**, services delivered (HTS, TB screening etc.), pharmacy performance; export CSV/Excel; programme dashboards. Programme managers see programme data only; retail sales and stock stay private to the pharmacy.
 
 ### F18 Client referrals
-- National **Client Referral Form (HTS 005)**: Part A slip (printed for the client) and Part B services provided; 31 service categories, one referral per service; created by HTS/TB/STI triggers or manually; **Return to facility** = service 30 "Discontinued from DSD" with reasons a–i; delivered to the facility's OpenMRS (FHIR `ServiceRequest` or REST JSON); worklist for overdue referrals; incoming referrals to the pharmacy. Full spec: [features/F18-referrals.md](features/F18-referrals.md).
+- National **Client Referral Form (HTS 005)**: Part A slip (printed for the client) and Part B services provided; 31 service categories (pharmacies can refer to any), one referral per service; created by HTS/TB/STI triggers or manually; **Return to facility** = service 30 "Discontinued from DSD" with reasons a–i; delivered to the facility's OpenMRS (FHIR `ServiceRequest` or REST JSON), **with the HTS/TB screening forms attached for positive and presumptive-TB clients**; referral worklist. Pharmacies receive clients only from OpenMRS (F06). Deferred: electronic Part B return, overdue limits, return-to-facility effects. Full spec: [features/F18-referrals.md](features/F18-referrals.md).
 
 (F15, F16, F17, F19 outlined later.)
 
