@@ -1,7 +1,7 @@
 # CPMRS – Community Pharmacy Medical Record System
 ## Product & Technical Specification (v0.2 – DRAFT)
 
-> **Decisions confirmed so far:** Java 21 / Spring Boot 3 / PostgreSQL; React PWA first, Kotlin later; FHIR R4 as exchange format; sync is user-initiated; first release = priority use cases + stock management; facility OpenMRS is **3.x** and the OpenMRS-side FHIR module is built by IHVN informatics in a **separate project** (CPMRS provides the API contract); OpenMRS pushes **full patient snapshots**; OpenMRS pulls the **pharmacy list** from a CPMRS API; repo is private on GitHub with one feature branch + PR per feature.
+> **Decisions confirmed so far:** Every service has a form (F12); all commodities (drugs, test kits, condoms, etc.) are documented per client; programme commodities and services are free (0.00) and accountable, retail items are priced by the pharmacy (F13); Java 21 / Spring Boot 3 / PostgreSQL; React PWA first, Kotlin later; FHIR R4 as exchange format; sync is user-initiated; first release = priority use cases + stock management; facility OpenMRS is **3.x** and the OpenMRS-side FHIR module is built by IHVN informatics in a **separate project** (CPMRS provides the API contract); OpenMRS pushes **full patient snapshots**; OpenMRS pulls the **pharmacy list** from a CPMRS API; repo is private on GitHub with one feature branch + PR per feature.
 >
 > Status: Draft for review. Items marked **[ASSUMPTION]** are my proposals and need your confirmation. Items marked **[OPEN]** are unresolved questions (see §14).
 > Source: *CPMRS System Specification.docx* (IHVN user story) + planning discussion.
@@ -121,7 +121,7 @@ Use **FHIR R4 as the exchange format and as the canonical model for clinical/pat
 | Appointment | `Appointment` |
 | Referral | `ServiceRequest` / `Task` |
 | SOAP encounter | `Encounter`, `Observation`, `Condition`, `Procedure` |
-| Stock | `SupplyDelivery` / internal tables (not exchanged) |
+| Stock, commodity issues | Internal relational tables; non-drug commodities given to a client also as `SupplyDelivery`, receipts as `SupplyDelivery` (see F13 §7) |
 
 FHIR **profiles** (Nigeria/IHVN extensions: DSD model, devolution status, ART regimen line, VL due date) will be defined as StructureDefinitions in the repo.
 
@@ -195,16 +195,16 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 | F11 | Appointment booking + SMS/WhatsApp reminders | P1 |
 | F12 | **Dynamic Forms: form builder + runtime** (FHIR `Questionnaire` / `QuestionnaireResponse`, publish, versioning, dashboard forms) | P1 |
 | F12a | HIV Testing Service (HTS) intake & TB screening **as published forms** (+ referral triggers); further forms (EAC, NCD) added by admins | P1 |
-| F13 | Stock management & expiry tracking (programme + retail stock) | P2 (in release 1) |
+| F13 | **Commodities, stock & accountability**: drugs, test kits, condoms and other commodities documented per client; programme (free, accountable) vs retail (priced) stock; service catalogue (every service has a form) | P2 (in release 1) |
 | F14 | Reports & performance dashboards (programme managers) | P1/P2 |
-| F15 | Sales/POS & payments | P2 (needed for "end-to-end" – see §14) |
+| F15 | Sales/POS & payments for **retail** items and services only; programme items are always 0.00 and cannot be paid for (F13); mixed-visit receipts | P2 (needed for "end-to-end" – see §14) |
 | F16 | Informal credit ("Book") sales | P3 |
 | F17 | Quick SOAP encounter (+ procedure & nursing notes) – delivered as a form on F12 | P3 |
 | F18 | Referral & follow-up loops | P3 (basic referral in F12) |
 | F19 | Prescription scan upload | P3 |
 | F20 | Kotlin Android app | Later |
 
-> Suggested build order: F01 → F02 → F03 → F04 → F05 → F06 → F07 → F08 → F09 → F10 → F11 → F12 → F12a → F13 → F14 → … Each feature gets its own detailed spec section (user stories, data, API, UI, acceptance criteria, offline behaviour, tests) in §15 before it is built.
+> Suggested build order: F01 → F02 → F03 → F04 → F05 → F06 → F07 → **F13 (catalogue, batches, movements core)** → F08 → F09 → F10 → F11 → F12 → F12a → F13 (accountability, stock-take, reports) → F14 → … Dispensing (F08) and forms with commodities (F12/F12a) both depend on the F13 core, so it is built first. Each feature gets its own detailed spec section (user stories, data, API, UI, acceptance criteria, offline behaviour, tests) in §15 before it is built.
 
 ---
 
@@ -235,7 +235,7 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 - Pharmacist searches arrived record, verifies identity with patient present, confirms consent and enrols; status becomes *Active at pharmacy*; event feeds back to facility.
 
 ### F08 Dispensing
-- Select patient → select drug(s) from dropdown → quantity (supports fractions, e.g. ½ tab and partial packs) → days supplied → confirm; prevents dispensing when blocked (VL overdue, unsuppressed, not enrolled) or stock expired.
+- Select patient → select drug(s) from dropdown → quantity (supports fractions, e.g. ½ tab and partial packs) → days supplied → confirm; prevents dispensing when blocked (VL overdue, unsuppressed, not enrolled) or stock expired. ART drugs come from **programme stock** (free, billing class Programme); each dispense creates stock movements and commodity lines per F13.
 - Fragmented dispensing: link multiple partial dispenses to one prescription/refill entitlement and show remaining balance.
 - Prints/shows dispense slip.
 
@@ -255,12 +255,15 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 ### F12a HIV testing & TB screening (as forms)
 - First form built with F12: **HTS Client Intake (national HTS 001, Nov 2025)**: pre-test counselling and risk scoring, TB/STI screening, testing, post-test counselling, walk-in registration, and a **Facility Referral** form whose data goes to the facility OpenMRS in FHIR or REST JSON. Later: TB symptom screen, EAC, NCD, SOAP (F17) built the same way. Full spec: [features/F12a-hts-forms.md](features/F12a-hts-forms.md).
 
-### F13 Stock & expiry
-- Separate stock pools: *HIV programme stock* (supplied via programme, not sold, accountable) vs *retail stock*.
-- Receive, adjust, expire/write-off, stock-take; batch & expiry tracking, FEFO suggestions, low-stock and near-expiry alerts; stock auto-decrements on dispense/sale.
+### F13 Commodities, stock & accountability
+- **Every commodity** (drugs, HIV test kits, self-test kits, condoms, FP items, TB containers, other) given to a client or used in a service is documented against the client and visit and shown on the **patient dashboard** ("Commodities & services").
+- **Every service has a form** (F12). A service catalogue links service → form → billing class → default commodities.
+- Two funding sources: **Programme** (supplied by the programme; **always 0.00, free**, fully accountable, monthly reconciliation and report to programme manager) and **Retail** (the pharmacy's own stock; own prices, payment, credit). One visit can mix both; the receipt totals retail lines only. Programme managers never see retail stock, prices or sales.
+- Batch and expiry tracking, FEFO, receipts with voucher number, adjustments, write-offs, stock-take, low-stock/near-expiry/discrepancy alerts, batch-to-client traceability. Offline issues are append-only; conflicting last-unit issues are kept and flagged.
+- Full spec: [features/F13-commodities-stock-accountability.md](features/F13-commodities-stock-accountability.md).
 
 ### F14 Reports
-- Dispense line list, active/devolved clients, VL cascade, referral outcomes, stock, pharmacy performance; export CSV/Excel; programme dashboards.
+- Dispense line list, active/devolved clients, VL cascade, referral outcomes, **programme commodity consumption and stock ledger**, services delivered (HTS, TB screening etc.), pharmacy performance; export CSV/Excel; programme dashboards. Programme managers see programme data only; retail sales and stock stay private to the pharmacy.
 
 (F15–F19 outlined later.)
 
@@ -274,7 +277,7 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 | Low friction | Tap-based checklists, regimen/dosing templates, smart defaults, searchable dropdowns, minimal typing; ≤ 3 taps to repeat a standard refill |
 | Power & hardware | Runs on low-wattage laptops and Android tablets (Chrome); no heavy background work; sync only on demand; budget: initial JS bundle < ~300 KB gzip **[ASSUMPTION]** |
 | Performance | Local operations < 300 ms; search over 5,000 local patients < 500 ms |
-| Data integrity | No duplicate dispense on retry; no negative stock; idempotent APIs |
+| Data integrity | No duplicate dispense on retry; no negative stock where the device can see it (offline conflicts are kept and flagged, F13 BR14); idempotent APIs |
 | Security & privacy | See §11 |
 | Availability | Central server 99.5%; planned maintenance windows; daily DB backups, tested restores |
 | Scalability | 80 pharmacies, ≥ 300 users; growth to 300+ pharmacies without redesign |
@@ -286,7 +289,7 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 
 ## 10. Data Model (initial entities – to be refined per feature)
 
-`pharmacy`, `facility`, `user`, `role`, `device`, `client` (≈ FHIR Patient), `client_identifier`, `next_of_kin`, `hiv_enrolment`, `devolution` (facility, pharmacy, DSD model, date, status), `vl_result`, `drug`, `regimen`, `prescription`, `dispense`, `dispense_line`, `appointment`, `message_log`, `screening` (HIV/TB), `referral`, `alert`, `stock_item`, `stock_batch`, `stock_movement`, `sale`, `sale_line`, `payment`, `credit_account`, `encounter`, `attachment`, `sync_change_log`, `audit_log`, `fhir_inbound_log`.
+`pharmacy`, `facility`, `user`, `role`, `device`, `client` (≈ FHIR Patient), `client_identifier`, `next_of_kin`, `hiv_enrolment`, `devolution` (facility, pharmacy, DSD model, date, status), `vl_result`, `drug`, `regimen`, `prescription`, `dispense`, `dispense_line`, `appointment`, `message_log`, `screening` (HIV/TB), `referral`, `alert`, `product`, `service`, `price_list_item`, `stock_item`, `stock_batch`, `stock_receipt`, `stock_movement`, `commodity_line`, `stock_count`, `stock_discrepancy`, `programme_commodity_report`, `sale`, `sale_line`, `payment`, `credit_account`, `encounter`, `attachment`, `sync_change_log`, `audit_log`, `fhir_inbound_log`.
 
 Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `device_id`, `pharmacy_id`, `version`, `deleted_at` (soft delete).
 
@@ -333,7 +336,7 @@ Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `de
 9. **Dispensing rules:** Allowed ART refill durations (MMD 1/3/6 months?), regimen/dose templates, who defines "prescription" for pharmacy-based refills (is there a prescriber)?
 10. **Reassignment:** Moving a patient between pharmacies or back to facility — workflow and who initiates?
 11. ~~OpenMRS side~~ **Resolved:** OpenMRS 3.x; IHVN builds the exchange module separately.
-12. **Stock:** Is HIV programme stock supplied centrally and must it be reconciled/reported to the programme?
+12. ~~Stock~~ **Partly resolved:** programme stock is free and accountable to the programme; retail stock is the pharmacy's own (see F13). Remaining: supplier, voucher format, report template (F13 §11).
 13. **Reports:** The specific indicators and PEPFAR/MER-aligned reports required.
 14. **Languages** needed for UI and SMS.
 15. **Empty section** in the source document: service/tools table (HTS, enrolment, dispensing, consultation, lab, EAC, tracking) – is any mapping needed in CPMRS?
@@ -356,6 +359,6 @@ Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `de
 - [ ] F11 Appointments & reminders
 - [~] F12 Dynamic forms (builder + runtime) – **draft written**: [features/F12-dynamic-forms.md](features/F12-dynamic-forms.md)
 - [~] F12a HTS form & facility referral – **draft written**: [features/F12a-hts-forms.md](features/F12a-hts-forms.md)
-- [ ] F13 Stock & expiry
+- [~] F13 Commodities, stock & accountability – **draft written**: [features/F13-commodities-stock-accountability.md](features/F13-commodities-stock-accountability.md)
 - [ ] F14 Reports & dashboards
 - [ ] F15–F19 Retail extras

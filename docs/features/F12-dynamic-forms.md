@@ -73,6 +73,8 @@ Access rules are **per form**: `canFill` roles, `canView` roles. Pharmacist and 
 | BR12 | Viewing/entering data in a form about a client is audit-logged like any other clinical access. HIV-related form data follows the same confidentiality scoping as PLHIV data (pharmacy-scoped; not shared with facilities unless the form is flagged *share with facility*). |
 | BR13 | **Walk-in clients (decided).** A client who is not yet in CPMRS (e.g. walk-in for HTS or TB screening) can be **registered at the pharmacy** from the form flow (quick registration, F05) without leaving the form. They are created as a **non-PLHIV walk-in client** owned by that pharmacy and can later be linked/merged if they are found to be a facility patient. |
 | BR14 | **Facility referral data to OpenMRS (decided).** When a service result needs facility care (e.g. HTS confirmed positive), the pharmacy completes a **Referral form** (a normal F12 form, flagged *share with facility*). Its data is sent to the facility's OpenMRS in **FHIR** (preferred) or **REST JSON** (adapter if the OpenMRS endpoint does not accept FHIR). Details in [F12a](F12a-hts-forms.md) §6 and F18. |
+| BR16 | **Every service has a form (decided).** A **service** is a catalogue entry (F13 §4) linked to exactly one form, with a billing class (`PROGRAMME` = free, `RETAIL` = priced). Creating a new service in the admin console means building (or choosing) its form here and publishing it. |
+| BR17 | **Commodities in forms (decided).** Any form can include a `commodity` item (F13). On submit, each commodity line creates a stock movement and appears in the client's "Commodities & services" timeline. Programme-funded lines are always 0.00. If a form is amended (BR10), the commodity change creates a **correcting stock movement** (never rewrites the old one). Rejected if it would use an expired batch. |
 | BR15 | **Language (decided):** English only in v1. Labels are stored per language in the model (`Questionnaire` `_text` translation extension) so other languages can be added later without redesign. |
 
 ---
@@ -94,6 +96,7 @@ Access rules are **per form**: `canFill` roles, `canView` roles. Pharmacist and 
 | Multi choice | `choice` + `repeats` | checkboxes / chips |
 | Choice with "Other, specify" | `open-choice` | |
 | Attachment (photo of paper form/prescription) | `attachment` | optional v1 |
+| **Commodity** (product picker, quantity, batch) | `group` (repeats) with SDC extension `cpmrs-commodity-line` | Records commodities given or used in the service (test kits, condoms, self-test kits, drugs). Admin chooses allowed product types/products and funding class; the runtime shows funding label, batch (FEFO) and balance. Creates stock movements and a commodity line on submit. See [F13](F13-commodities-stock-accountability.md) |
 
 - **Item properties:** label, help text, `linkId` (auto), **code** (pick from question library/terminology, e.g. LOINC), required, read-only, repeats, default/initial value, units, min/max/regex, answer options (with codes), placeholder.
 - **Skip logic:** `enableWhen` rules through a visual rule editor (e.g. show *Test result details* when *Tested = yes*), AND/OR.
@@ -192,6 +195,7 @@ Admin can attach simple rules to a form: *IF [answer expression] THEN [action]*.
 | `encounter` | id, client_id, pharmacy_id, type, start, provider_id, source_form_response_id |
 | `observation_extracted` | id, client_id, encounter_id, code, value, effective, derived_from_response_id |
 | `form_trigger_log` | response_id, trigger_id, outcome |
+| `commodity_line` (see F13 §6) | linked by `source = FORM`, `source_ref = form_response.id` |
 
 ---
 

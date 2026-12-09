@@ -142,6 +142,7 @@ Rule text shown: *Test for HIV if risk score is ≥1 and last HIV test was more 
 | `hts.test.recency` | Recency test | choice | Recent / Long term; shown only if the HIV result is positive |
 | `hts.test.syphilis` | Syphilis test result | choice | Non-reactive / Reactive |
 | `hts.test.final_status` | **Final HIV status** | choice, **calculated** | Negative (initial negative); Positive (initial positive **and** confirmatory positive); otherwise *Inconclusive, retest per national algorithm* **[OPEN Q7]** |
+| `hts.kits` | **Test kits used** | commodity lines (F13) | One line per test: initial HIV kit, confirmatory kit, syphilis kit, recency kit. Programme-funded, batch (FEFO) and lot recorded; defaults come from the HTS service's *default commodities*. Required for each test result entered (BR24 cross-check) |
 
 ### 3.5 Post-test counselling
 
@@ -149,19 +150,24 @@ Rule text shown: *Test for HIV if risk score is ≥1 and last HIV test was more 
 |---|---|---|
 | `hts.pt.tested_this_year` | Have you been tested for HIV before within this year? | choice: Not previously tested; Previously tested negative; Previously tested positive in HIV care; Previously tested positive not in HIV care |
 | `hts.pt.received_result` | Client received HIV test result | boolean |
-| `hts.pt.self_test_kits` | HIV self-test kits provided to client | boolean |
+| `hts.pt.self_test_kits` | HIV self-test kits provided to client | boolean; if yes, **commodity line** (kit, batch, quantity) |
 | `hts.pt.client_category` | Category of clients | string/choice **[OPEN Q8]** (blank on the paper form) |
 | `hts.pt.accepted_index` | Accepted index testing | boolean (shown if final status = Positive) |
 | `hts.pt.fp_info` | Provided with information on FP and dual contraception | boolean |
 | `hts.pt.fp_non_condom` | Client/partner use FP methods (other than condom) | boolean |
 | `hts.pt.fp_condom` | Client/partner use condoms as one FP method | boolean |
 | `hts.pt.condom_demo` | Correct condom use demonstrated | boolean |
-| `hts.pt.condoms_given` | Condoms provided to client | boolean |
+| `hts.pt.condoms_given` | Condoms provided to client | boolean; if yes, **commodity line** (male/female condoms, lubricant, batch, quantity) |
 | `hts.pt.referred_other` | Client referred to other services | boolean (+ free-text/choice of service) |
 | `hts.comments` | Comments | text |
 
 ### 3.6 What this tells us the builder must support
 Single/multi choice, boolean, integer, string, text, date; **required**; **conditional visibility** on sex, age, marital status and earlier answers; **calculated sums** (`sum()` over a list of boolean items), **calculated choice** from rules (final status, high-risk); **read-only display text/banners** driven by FHIRPath (the "if score ≥1 then…" guidance); sections/groups; read-only system-supplied values; per-answer extraction to Observations. All fit the SDC subset in F12 §5. Nothing here needs repeating groups.
+
+---
+
+### 3.7 Commodities and billing
+HTS is a **programme service**: billing class `PROGRAMME`, so everything on this form is **free (0.00)**. Kits, self-test kits and condoms come from **programme stock** and are accountable under [F13](F13-commodities-stock-accountability.md): each use appears on the client's dashboard and reduces the pharmacy's programme stock. A pharmacy cannot charge for HTS.
 
 ---
 
