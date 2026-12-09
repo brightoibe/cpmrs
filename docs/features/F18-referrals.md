@@ -48,7 +48,7 @@ The national paper form has **Part A (referral slip)**, filled by the referring 
 |---|---|---|---|
 | (system) | Date | date | Encounter date |
 | `ref.client_name` | Client name | read-only | Patient |
-| `ref.client_code` | Client code / unique ID / hospital no. | read-only (+ editable hospital no.) | CPMRS ID, HTS code, facility ART/hospital number if known |
+| `ref.client_code` | Client code / unique ID / hospital no. | read-only identifiers | The client's configured identifiers marked *show on slip* (F05a): e.g. HTS code, NDR ID, hospital/ART number |
 | `ref.client_address` | Client address (descriptive) | text | Patient |
 | `ref.client_phone` | Client phone | string | Patient |
 | `ref.age` / `ref.sex` | Age, Sex | read-only | Patient |
@@ -245,5 +245,5 @@ Feature: Client referrals (HTS 005)
 | Q6 | **Overdue limit:** after how many days without Part B do we alert (e.g. 14 days) and when does a referral expire? |
 | Q7 | **Receiving organisation registry:** do we hold only facilities (from the OpenMRS facility list), or also CBOs, legal-aid and other organisations that receive referrals? Who maintains it? |
 | Q8 | **Return to facility (service 30):** after referral, is the client automatically removed from the pharmacy's active list, or does it wait until the facility acknowledges? Does CPMRS block dispensing straight away? |
-| Q9 | **Unique ID / hospital no.:** which identifiers should appear on the slip (CPMRS number, NDR unique ID, facility ART number)? |
+| Q9 | ~~Which identifiers on the slip~~ **Answered:** whichever identifier types the admin marks *show on slip* ([F05a](F05a-patient-identifiers.md)). |
 | Q10 | The paper form says *one form per service needed*. Should CPMRS also print one slip per service, or one slip listing all services? |

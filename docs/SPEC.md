@@ -224,7 +224,7 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 
 ### F05 Client registration
 - Fields: names, DOB (or estimated age), gender, address, phone, next of kin (name, phone, relationship); flag *is PLHIV (devolved)* only via F06/F07.
-- Auto-assigned unique numbers: pharmacy client number (format **[OPEN]**), and for PLHIV link to ART/hospital number from OpenMRS.
+- **Multiple identifiers per patient, configured by the admin** (F05a): each identifier type is *manual* (with format check) or *auto-generated* from a pattern (site code, year, month, serial, random suffix), with uniqueness scope, monthly/yearly counter reset and offline-safe number blocks. OpenMRS identifiers (hospital/ART no., NDR ID) arrive via F06 as read-only. Full spec: [features/F05a-patient-identifiers.md](features/F05a-patient-identifiers.md).
 - Duplicate detection (name + DOB + phone); tap-friendly, minimal typing.
 
 ### F06 Inbound OpenMRS data
@@ -292,7 +292,7 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 
 ## 10. Data Model (initial entities – to be refined per feature)
 
-`pharmacy`, `facility`, `user`, `role`, `device`, `client` (≈ FHIR Patient), `client_identifier`, `next_of_kin`, `hiv_enrolment`, `devolution` (facility, pharmacy, DSD model, date, status), `vl_result`, `drug`, `regimen`, `prescription`, `dispense`, `dispense_line`, `appointment`, `message_log`, `screening` (HIV/TB), `referral`, `alert`, `product`, `service`, `price_list_item`, `stock_item`, `stock_batch`, `stock_receipt`, `stock_movement`, `commodity_line`, `stock_count`, `stock_discrepancy`, `programme_commodity_report`, `sale`, `sale_line`, `payment`, `credit_account`, `encounter`, `attachment`, `sync_change_log`, `audit_log`, `fhir_inbound_log`.
+`pharmacy`, `facility`, `user`, `role`, `device`, `client` (≈ FHIR Patient), `identifier_type`, `client_identifier`, `identifier_sequence`, `identifier_block`, `next_of_kin`, `hiv_enrolment`, `devolution` (facility, pharmacy, DSD model, date, status), `vl_result`, `drug`, `regimen`, `prescription`, `dispense`, `dispense_line`, `appointment`, `message_log`, `screening` (HIV/TB), `referral`, `alert`, `product`, `service`, `price_list_item`, `stock_item`, `stock_batch`, `stock_receipt`, `stock_movement`, `commodity_line`, `stock_count`, `stock_discrepancy`, `programme_commodity_report`, `sale`, `sale_line`, `payment`, `credit_account`, `encounter`, `attachment`, `sync_change_log`, `audit_log`, `fhir_inbound_log`.
 
 Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `device_id`, `pharmacy_id`, `version`, `deleted_at` (soft delete).
 
@@ -334,7 +334,7 @@ Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `de
 4. **Device security:** Acceptable to cache PLHIV data in browser storage on pharmacy laptops? Encryption/PIN policy?
 5. **Sync trigger:** Button only, or also prompt/auto-sync when internet is detected?
 6. **SMS/WhatsApp:** Provider and budget? Do reminders need to work offline (not possible server-side) or is "queued until next sync" acceptable?
-7. **Identifiers:** Format for pharmacy client numbers; how to link to OpenMRS ART/hospital numbers and NDR unique IDs; patient matching rules?
+7. ~~Identifiers~~ **Mostly resolved:** admin-configured identifier types, manual or pattern-generated (F05a). Remaining: starting set, site code format, matching rules with OpenMRS.
 8. **VL rules:** Exact thresholds (suppressed < 1000 copies/ml?), reminder lead time, whether overriding the block is ever allowed; handling of patients with no VL record.
 9. **Dispensing rules:** Allowed ART refill durations (MMD 1/3/6 months?), regimen/dose templates, who defines "prescription" for pharmacy-based refills (is there a prescriber)?
 10. **Reassignment:** Moving a patient between pharmacies or back to facility — workflow and who initiates?
@@ -353,7 +353,7 @@ Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `de
 - [ ] F02 Admin – pharmacies & users
 - [ ] F03 Drug catalogue
 - [ ] F04 Offline PWA shell & sync engine
-- [ ] F05 Client registration
+- [~] F05 Client registration – **identifiers drafted**: [features/F05a-patient-identifiers.md](features/F05a-patient-identifiers.md); rest of F05 pending
 - [~] F06 OpenMRS ingestion & FHIR API – **draft written**: [features/F06-openmrs-ingestion.md](features/F06-openmrs-ingestion.md); data contract: [features/F06a-clinical-summary-dataset.md](features/F06a-clinical-summary-dataset.md)
 - [ ] F07 HIV programme enrolment
 - [ ] F08 Dispensing

@@ -53,7 +53,7 @@ The paper form header maps to the F12 system header and the client record. They 
 | `hts.setting` | Setting | choice | Facility, Community. Default **Community**, hidden/locked for pharmacies **[OPEN Q2]** |
 | `hts.modality` | Modality | choice | CT, Inpatient, Outpatient, Others (specify). Default for pharmacies **[OPEN Q2]** |
 | `hts.modality_other` | Modality (specify) | string | shown when *Others* |
-| `hts.client_code` | Client's code | string, read-only | System-generated (see §5.3) |
+| `hts.client_code` | Client's code | identifier, read-only | Patient identifier of type `HTS_CODE` (F05a); auto-generated from the admin's pattern |
 | `hts.num_wives` | No. of wives/co-wives | integer ≥0 | shown if sex = male and marital status = married |
 | `hts.num_children_u15` | No. of biological children <15 years | integer ≥0 | |
 | `hts.session_type` | Type of session | choice, required | Individual, Couple, Index Contact Testing, Previously Self Tested |
@@ -197,12 +197,9 @@ From the client search screen, **"New walk-in client"** opens quick registration
 The paper form has *Age*. Store **date of birth** if known, else *estimated* DOB from age (flagged `estimated`).
 
 ### 5.3 HTS client code
-Format on the form: `composite code / year / month / serial + suffix`, example `FC01/25/08/0001AB` = client 0001 in August 2025 at the Index Testing Point of the facility, CT modality.
+The paper form's code format is `composite code / year / month / serial + suffix`, example `FC01/25/08/0001AB`. In CPMRS this is **not hard-coded**: it is a **patient identifier type** (`HTS_CODE`) that the admin configures, **manual or auto-generated from a pattern**, with a counter that can restart monthly, as decided. See [F05a Patient identifiers](F05a-patient-identifiers.md). The form item `hts.client_code` shows the client's identifier of that type, and creates it when HTS starts if the type is auto-generated.
 
-For pharmacies:
-- The **serial must be unique per pharmacy per month**, but devices work offline, so a plain counter would collide.
-- Proposal: the **server allocates each device/pharmacy a block of serials** at sync (e.g. 50), used offline, topped up on every sync; if exhausted offline, fall back to a device-suffix scheme.
-- The composite code and the suffix meaning must be defined by IHVN **[OPEN Q3]**.
+Offline duplicate prevention (server-allocated number blocks per device and period) is specified in F05a §4.
 
 ---
 
@@ -333,7 +330,7 @@ Feature: HTS form on the platform
 |---|---|
 | Q1 | Review the form definition in §3 against the paper form: any items missing, renamed or unnecessary for pharmacies? |
 | Q2 | *Setting* and *Modality* for pharmacies: fixed to **Community** / **Others: community pharmacy**, or chosen each time? |
-| Q3 | **Client code**: what is the composite (FC01), and what does the suffix (AB) mean? Is the pharmacy's code the composite? Is the serial per month per pharmacy? OK with server-allocated serial blocks for offline use? |
+| Q3 | ~~Client code~~ **Answered:** identifiers are admin-configured, manual or auto-generated from a pattern ([F05a](F05a-patient-identifiers.md)). Remaining: the exact HTS code pattern and site code (F05a Q2). |
 | Q4 | **Signature**: is electronic *Entered by* + date enough (paper "Sign." not captured)? |
 | Q5 | Knowledge score: are the 6 items *Previously tested negative* + the 5 *informed* items? What about last negative test **3–6 months** (form shows only `<3 mths` and `>6 mths`)? |
 | Q6 | *Early HIV detection test result*: what is it (early infant diagnosis, or acute infection test)? Needed for all clients, or only infants? |
