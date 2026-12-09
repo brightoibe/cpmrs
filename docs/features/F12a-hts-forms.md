@@ -42,7 +42,7 @@ The paper form header maps to the F12 system header and the client record. They 
 | Date of Visit | Encounter date (F12 BR6) |
 | Facility/Site name, State, LGA | Pharmacy (from the logged-in user's pharmacy record) |
 | Completed by, Designation | Entered by + the user's role/designation; Date = Date entered |
-| Sign. | Not captured; electronic audit replaces it **[OPEN Q4]** |
+| Sign. | Not captured; electronic *Entered by* + date replaces it (**decided**) |
 | Client's name, Age, Sex, Marital status, Phone, Residential address, Nearest landmark, State/LGA of residence | **Patient** record (F05). Pre-filled in the form, and quick-registered if the client is new (D4). Editing here updates the Patient with audit |
 | No. of wives/co-wives, No. of biological children <15 | Form items (S0) because they are HTS-specific |
 
@@ -331,7 +331,7 @@ Feature: HTS form on the platform
 | Q1 | Review the form definition in §3 against the paper form: any items missing, renamed or unnecessary for pharmacies? |
 | Q2 | *Setting* and *Modality* for pharmacies: fixed to **Community** / **Others: community pharmacy**, or chosen each time? |
 | Q3 | ~~Client code~~ **Answered:** identifiers are admin-configured, manual or auto-generated from a pattern ([F05a](F05a-patient-identifiers.md)). Remaining: the exact HTS code pattern and site code (F05a Q2). |
-| Q4 | **Signature**: is electronic *Entered by* + date enough (paper "Sign." not captured)? |
+| Q4 | ~~Signature~~ **Answered:** electronic *Entered by* + date is enough. |
 | Q5 | Knowledge score: are the 6 items *Previously tested negative* + the 5 *informed* items? What about last negative test **3–6 months** (form shows only `<3 mths` and `>6 mths`)? |
 | Q6 | *Early HIV detection test result*: what is it (early infant diagnosis, or acute infection test)? Needed for all clients, or only infants? |
 | Q7 | **Final status rule**: is "initial positive + confirmatory positive = positive" correct? What for discordant results (retest after 14 days, etc.)? Which test kits/algorithm do pharmacies use? |
