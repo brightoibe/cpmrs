@@ -253,7 +253,7 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 - Admins build, preview, version and publish FHIR `Questionnaire` forms (types, skip logic, calculations, option lists, question library) with no software release; published forms appear on the patient dashboard for permitted roles and work offline; submissions become `QuestionnaireResponse` + `Encounter` + extracted `Observation`s. Every form has encounter date, provider, location, entered by, date entered. Full spec: [features/F12-dynamic-forms.md](features/F12-dynamic-forms.md).
 
 ### F12a HIV testing & TB screening (as forms)
-- First forms built with F12: HTS Client Intake and TB symptom screen (tap-based checklist; reactive/presumptive outcome → referral to facility with slip and tracking via form triggers). Later: EAC, NCD, SOAP (F17) built the same way.
+- First form built with F12: **HTS Client Intake (national HTS 001, Nov 2025)**: pre-test counselling and risk scoring, TB/STI screening, testing, post-test counselling, walk-in registration, and a **Facility Referral** form whose data goes to the facility OpenMRS in FHIR or REST JSON. Later: TB symptom screen, EAC, NCD, SOAP (F17) built the same way. Full spec: [features/F12a-hts-forms.md](features/F12a-hts-forms.md).
 
 ### F13 Stock & expiry
 - Separate stock pools: *HIV programme stock* (supplied via programme, not sold, accountable) vs *retail stock*.
@@ -355,7 +355,7 @@ Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `de
 - [ ] F10 Patient dashboard & alerts
 - [ ] F11 Appointments & reminders
 - [~] F12 Dynamic forms (builder + runtime) – **draft written**: [features/F12-dynamic-forms.md](features/F12-dynamic-forms.md)
-- [ ] F12a HTS & TB screening forms
+- [~] F12a HTS form & facility referral – **draft written**: [features/F12a-hts-forms.md](features/F12a-hts-forms.md)
 - [ ] F13 Stock & expiry
 - [ ] F14 Reports & dashboards
 - [ ] F15–F19 Retail extras

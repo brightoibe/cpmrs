@@ -32,7 +32,7 @@ Workflow engine/BPMN, e-signatures, patient-facing (self-service) forms, forms f
 | Actor | Can |
 |---|---|
 | **System Administrator** (Health Informatician) | Create/edit/publish/retire forms, manage question library & option lists, set form access by role, view/export responses |
-| **Form Approver** (optional, e.g. Programme Manager) | Approve before publish **[OPEN – is a second approver needed?]** |
+| ~~Form Approver~~ | **Not needed (decided):** forms are designed and published by System Administrators only; no second approver. Programme Managers cannot build or publish. |
 | **Pharmacist / Clinician / Nurse** | Open published forms they are permitted to use, fill, save draft, submit, view past submissions for patients in their pharmacy |
 | **Programme Manager / Facility data assistant** | View submitted responses (read-only) in scope; export (PM) |
 
@@ -63,13 +63,17 @@ Access rules are **per form**: `canFill` roles, `canView` roles. Pharmacist and 
 | BR3 | Every response stores the **exact `Questionnaire` canonical (`url|version`)** it was captured on. Old responses are always rendered/exported with the version they were created on. |
 | BR4 | Removing a variable in a new version never deletes historic answers. Reports show both old and new variables by their **code** (stable identifier of the data element). |
 | BR5 | Only one `active` version of a form at a time. Devices still holding an older version may submit **offline responses against it**; the server accepts them if that version was ever published (even if now superseded or retired), and flags "captured on older version". |
-| BR6 | **System header (not editable in builder, present on every form):** *Encounter date* (default today; cannot be in the future; backdating allowed up to N days **[OPEN]**), *Encounter provider* (default = logged-in user; selectable among pharmacy staff), *Encounter location* (= pharmacy; fixed to the user's pharmacy), *Entered by* (system: logged-in user), *Date entered* (system timestamp; client time + server receipt time recorded). *Entered by* and *Date entered* are never user-editable. |
+| BR6 | **System header (not editable in builder, present on every form):** *Encounter date* (default today; cannot be in the future; **backdating unlimited**, i.e. any past date, so historic paper forms can be entered), *Encounter provider* (default = logged-in user; selectable among pharmacy staff), *Encounter location* (= pharmacy; fixed to the user's pharmacy), *Entered by* (system: logged-in user), *Date entered* (system timestamp; client time + server receipt time recorded). *Entered by* and *Date entered* are never user-editable. |
 | BR7 | Every submission is linked to a **client** (patient) and creates one `Encounter`. A form can be configured as *once per client*, *once per encounter date*, or *unlimited*. |
 | BR8 | **Applicability rules** per form (e.g. all clients, PLHIV only, sex = F, age ≥ 15) decide whether the form is listed for a client on the dashboard. |
 | BR9 | Required items, data types, ranges, `enableWhen` (skip logic) and calculated values are enforced on the **client (offline)** and re-validated on the **server**. Invalid responses are rejected with `OperationOutcome`. |
-| BR10 | Submitted responses are **not deleted**. Corrections create an **amendment** (new `QuestionnaireResponse` that `replaces` the original, with reason, who, when). Edit window and who may amend **[OPEN]**. |
+| BR10 | **Editing submitted forms (decided).** The **creator** (the *Entered by* user) may edit a submitted form at any time, with no time limit. Responses are never deleted. Each save creates a new **revision** (new `QuestionnaireResponse` that `replaces` the previous one) so history is kept. The form and every changed answer carry **Updated by** and **Date updated**. The read view shows which answers changed, with old value, new value, who and when (field-level change log). *Entered by* and *Date entered* never change. Other users (supervisor, admin) cannot edit; whether they may is **[OPEN]**. |
+| BR10a | **Field-level audit.** For each revision the system stores a diff per `linkId`/`code`: previous value, new value, `updated_by`, `updated_at`. Extracted Observations are updated to the new value with the previous one marked `entered-in-error`/superseded, not deleted. |
 | BR11 | Publishing, retiring and every definition change are **audit-logged** (who, when, diff). |
 | BR12 | Viewing/entering data in a form about a client is audit-logged like any other clinical access. HIV-related form data follows the same confidentiality scoping as PLHIV data (pharmacy-scoped; not shared with facilities unless the form is flagged *share with facility*). |
+| BR13 | **Walk-in clients (decided).** A client who is not yet in CPMRS (e.g. walk-in for HTS or TB screening) can be **registered at the pharmacy** from the form flow (quick registration, F05) without leaving the form. They are created as a **non-PLHIV walk-in client** owned by that pharmacy and can later be linked/merged if they are found to be a facility patient. |
+| BR14 | **Facility referral data to OpenMRS (decided).** When a service result needs facility care (e.g. HTS confirmed positive), the pharmacy completes a **Referral form** (a normal F12 form, flagged *share with facility*). Its data is sent to the facility's OpenMRS in **FHIR** (preferred) or **REST JSON** (adapter if the OpenMRS endpoint does not accept FHIR). Details in [F12a](F12a-hts-forms.md) §6 and F18. |
+| BR15 | **Language (decided):** English only in v1. Labels are stored per language in the model (`Questionnaire` `_text` translation extension) so other languages can be added later without redesign. |
 
 ---
 
@@ -213,16 +217,14 @@ Recommendation: **own React builder + own thin renderer for a defined SDC subset
 ---
 
 ## 13. Open questions
-1. **HTS form:** please provide the **national HTS Client Intake/Registration form** (the one you want first) so I can check the builder supports every field type/skip rule (F12a).
-2. **Who may build/publish?** System admins only, or also Programme Managers? Second-person approval before publishing?
-3. **Extraction default:** is "every coded item becomes an Observation" acceptable, or do you also want specific mappings (e.g. HIV test → `Observation` + `DiagnosticReport`)?
-4. **Sharing with OpenMRS:** should any form data (e.g. positive HTS, EAC sessions) flow to the facility? In what format/when?
-5. **Amendments:** who may amend a submitted form and for how long (e.g. same day/7 days/never)? Backdating limit for encounter date?
-6. **Walk-in clients:** must the client always be registered first (F05), or can HTS be done with a quick-registration inside the form?
-7. **Languages:** English only for form labels, or multilingual (Hausa, Yoruba, Igbo, Pidgin)?
-8. **Printing:** do you need to print a filled form or a referral slip from a response?
-9. **Attachments:** photo capture of paper forms/prescriptions in v1 (links to F19)?
-10. **Renderer choice:** OK to run the 1–2 day spike on §11 before committing?
+**Answered:** build/publish = System Admins only, no approver (BR-actors); sharing with OpenMRS = referral form in FHIR or REST JSON (BR14); amendments = creator, unlimited window and backdating, with updated-by/date (BR10); walk-in registration allowed (BR13); English only (BR15); HTS form supplied → [F12a](F12a-hts-forms.md).
+
+**Still open**
+1. **Who else may edit?** Creator only, or can a pharmacy supervisor/admin correct a record when the creator has left?
+2. **Extraction default:** is "every coded item becomes an Observation" acceptable, or do you also want specific mappings (e.g. HIV test → `Observation` + `DiagnosticReport`)?
+3. **Printing:** do you need to print a filled form or a referral slip from a response?
+4. **Attachments:** photo capture of paper forms/prescriptions in v1 (links to F19)?
+5. **Renderer choice:** OK to run the 1–2 day spike on §11 before committing?
 
 ---
 
