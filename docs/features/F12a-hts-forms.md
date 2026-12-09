@@ -180,7 +180,7 @@ HTS is a **programme service**: billing class `PROGRAMME`, so everything on this
 | R3 | TB score ≥1 | Test for Xpert MTB/RIF or refer to TB service | T3: create TB referral (F18) |
 | R4 | STI score ≥1 | Follow syndromic STI management or refer | T4: create STI referral (F18) |
 | R5 | Final status Positive **and** pregnant | Ensure linkage to PMTCT | T5: flag "link to PMTCT" in the referral |
-| R6 | Final status Positive | Complete Facility Referral form | T6: raise **HIV positive: referral required** alert; open Referral form (§6) |
+| R6 | Final status Positive | Complete the Client Referral Form (HTS 005) | T6: raise **HIV positive: referral required** alert; open prefilled referral (F18, §6) |
 | R7 | Final status Positive and index testing accepted | Index contact elicitation | T7: out of scope v1 **[OPEN Q9]** |
 | R8 | Consent = No | HTS cannot proceed | Block test-result section |
 
@@ -209,23 +209,9 @@ For pharmacies:
 ## 6. Facility referral (positive result → OpenMRS) 
 
 ### 6.1 Referral form
-A second published form, **Facility Referral (HTS)**, built in the same builder, flagged *share with facility*. It is **opened automatically** (prefilled) after an HTS form with final status Positive, and can also be opened from the dashboard.
+The referral uses the **national Client Referral Form (HTS 005, July 2021)**, now fully specified in [F18 Referrals](F18-referrals.md): Part A (referral slip, with the 31 service categories, one referral per service) and Part B (services provided, returned by the receiving organisation). It is **opened automatically** (prefilled) after an HTS form with final status Positive (service **2 ART**, plus **4 PMTCT** if pregnant, **15 Recency test confirmation** if needed), and can also be opened from the dashboard. The delivery rules in §6.2 apply to it.
 
-Proposed items **[needs your confirmation, OPEN Q10]**:
-
-| Code | Item |
-|---|---|
-| `ref.facility` | Receiving facility (chosen from the facility registry; default = client's facility if known) |
-| `ref.date` | Referral date (encounter date) |
-| `ref.reason` | Reason: HIV positive / TB presumptive / PMTCT / STI / other |
-| `ref.hts_result_summary` | Auto-filled from HTS form: final status, recency, date, pregnancy status |
-| `ref.hts_encounter_ref` | Link to the source HTS response |
-| `ref.client_contact` | Client phone and address for tracing (prefilled; client consent) |
-| `ref.consent_share` | Client agreed to share data with the facility (required) |
-| `ref.referred_by` | Referring provider (system) |
-| `ref.notes` | Notes |
-
-Feedback side, later release: facility returns *linked to care / not linked*, via OpenMRS → CPMRS (extends F06).
+Feedback from the facility (Part B returned electronically) is a later release (F18 Q5).
 
 ### 6.2 What goes to OpenMRS and how
 
@@ -354,7 +340,7 @@ Feature: HTS form on the platform
 | Q7 | **Final status rule**: is "initial positive + confirmatory positive = positive" correct? What for discordant results (retest after 14 days, etc.)? Which test kits/algorithm do pharmacies use? |
 | Q8 | *Category of clients*: options? (blank on the form) |
 | Q9 | **Index testing:** is index contact elicitation needed in pharmacies in release 1 (out of scope for now)? |
-| Q10 | **Referral form**: please share the paper referral form/slip, or confirm my proposed items in §6.1. |
+| Q10 | ~~Referral form~~ **Answered:** HTS 005 supplied; see [F18](F18-referrals.md). |
 | Q11 | What must be sent to OpenMRS: only the referral, or also the HTS result and risk/TB/STI data? Does the facility need them for linkage? |
 | Q12 | When the client is not in the facility's OpenMRS, will the OpenMRS side create the patient from the referral? Who owns the matching rules? |
 | Q13 | Do you have the **national/PEPFAR HTS data dictionary** (codes for each HTS variable)? |

@@ -200,11 +200,11 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 | F15 | Sales/POS & payments for **retail** items and services only; programme items are always 0.00 and cannot be paid for (F13); mixed-visit receipts | P2 (needed for "end-to-end" – see §14) |
 | F16 | Informal credit ("Book") sales | P3 |
 | F17 | Quick SOAP encounter (+ procedure & nursing notes) – delivered as a form on F12 | P3 |
-| F18 | Referral & follow-up loops | P3 (basic referral in F12) |
+| F18 | **Client referrals** (national HTS 005: Part A slip + Part B feedback, 31 services, return-to-facility, printing, OpenMRS delivery) | P1 (needed by HTS and DSD discontinuation) |
 | F19 | Prescription scan upload | P3 |
 | F20 | Kotlin Android app | Later |
 
-> Suggested build order: F01 → F02 → F03 → F04 → F05 → F06 → F07 → **F13 (catalogue, batches, movements core)** → F08 → F09 → F10 → F11 → F12 → F12a → F13 (accountability, stock-take, reports) → F14 → … Dispensing (F08) and forms with commodities (F12/F12a) both depend on the F13 core, so it is built first. Each feature gets its own detailed spec section (user stories, data, API, UI, acceptance criteria, offline behaviour, tests) in §15 before it is built.
+> Suggested build order: F01 → F02 → F03 → F04 → F05 → F06 → F07 → **F13 (catalogue, batches, movements core)** → F08 → F09 → F10 → F11 → F12 → F12a → **F18 (referrals, right after F12a)** → F13 (accountability, stock-take, reports) → F14 → … Dispensing (F08) and forms with commodities (F12/F12a) both depend on the F13 core, so it is built first. Each feature gets its own detailed spec section (user stories, data, API, UI, acceptance criteria, offline behaviour, tests) in §15 before it is built.
 
 ---
 
@@ -265,7 +265,10 @@ Priority: **P1** = first release; **P2** = included in first release per your sc
 ### F14 Reports
 - Dispense line list, active/devolved clients, VL cascade, referral outcomes, **programme commodity consumption and stock ledger**, services delivered (HTS, TB screening etc.), pharmacy performance; export CSV/Excel; programme dashboards. Programme managers see programme data only; retail sales and stock stay private to the pharmacy.
 
-(F15–F19 outlined later.)
+### F18 Client referrals
+- National **Client Referral Form (HTS 005)**: Part A slip (printed for the client) and Part B services provided; 31 service categories, one referral per service; created by HTS/TB/STI triggers or manually; **Return to facility** = service 30 "Discontinued from DSD" with reasons a–i; delivered to the facility's OpenMRS (FHIR `ServiceRequest` or REST JSON); worklist for overdue referrals; incoming referrals to the pharmacy. Full spec: [features/F18-referrals.md](features/F18-referrals.md).
+
+(F15, F16, F17, F19 outlined later.)
 
 ---
 
@@ -361,4 +364,5 @@ Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `de
 - [~] F12a HTS form & facility referral – **draft written**: [features/F12a-hts-forms.md](features/F12a-hts-forms.md)
 - [~] F13 Commodities, stock & accountability – **draft written**: [features/F13-commodities-stock-accountability.md](features/F13-commodities-stock-accountability.md)
 - [ ] F14 Reports & dashboards
-- [ ] F15–F19 Retail extras
+- [~] F18 Client referrals – **draft written**: [features/F18-referrals.md](features/F18-referrals.md)
+- [ ] F15, F16, F17, F19 Retail extras

@@ -226,7 +226,7 @@ Recommendation: **own React builder + own thin renderer for a defined SDC subset
 **Still open**
 1. **Who else may edit?** Creator only, or can a pharmacy supervisor/admin correct a record when the creator has left?
 2. **Extraction default:** is "every coded item becomes an Observation" acceptable, or do you also want specific mappings (e.g. HIV test → `Observation` + `DiagnosticReport`)?
-3. **Printing:** do you need to print a filled form or a referral slip from a response?
+3. **Printing:** referral slips must print (national HTS 005, see [F18](F18-referrals.md)). Still open: printing any other filled form.
 4. **Attachments:** photo capture of paper forms/prescriptions in v1 (links to F19)?
 5. **Renderer choice:** OK to run the 1–2 day spike on §11 before committing?
 
