@@ -344,7 +344,7 @@ Every syncable table: `id (UUID)`, `created_at`, `updated_at`, `created_by`, `de
 - [ ] F03 Drug catalogue
 - [ ] F04 Offline PWA shell & sync engine
 - [ ] F05 Client registration
-- [~] F06 OpenMRS ingestion & FHIR API – **draft written**: [features/F06-openmrs-ingestion.md](features/F06-openmrs-ingestion.md)
+- [~] F06 OpenMRS ingestion & FHIR API – **draft written**: [features/F06-openmrs-ingestion.md](features/F06-openmrs-ingestion.md); data contract: [features/F06a-clinical-summary-dataset.md](features/F06a-clinical-summary-dataset.md)
 - [ ] F07 HIV programme enrolment
 - [ ] F08 Dispensing
 - [ ] F09 Dispense feed & VL ingestion

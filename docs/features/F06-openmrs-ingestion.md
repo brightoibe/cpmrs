@@ -62,85 +62,11 @@
 
 ---
 
-## 4. Data to be received (data dictionary)
+## 4. Data to be received (Clinical Summary)
 
-Principle (from you): *the pharmacy must have all clinical data needed to decide which drug to give the patient.* The list below is derived from the Care Card, Lab form and your story. Fields marked **R** are required for the push to be accepted; others are optional but should be sent when available. **Please review – see §10 Q1.**
+The pushed bundle carries a **Clinical Summary**: only the key data elements a pharmacist needs to confirm identity, decide what and how much ART to dispense safely, and know when to send the patient back to the facility. The full definition – sections S1–S6 (identity, programme history, DSD/assignment, current treatment, clinical safety, laboratory), required (T1) vs optional (T2) elements, excluded data, derived CPMRS flags and FHIR mapping – is in **[F06a – Clinical Summary Dataset](F06a-clinical-summary-dataset.md)**, which is the data contract for this endpoint.
 
-### 4.1 Identity & demographics
-| Field | Source (card item) | FHIR | Req |
-|---|---|---|---|
-| Source facility code + name | Facility | `Patient.managingOrganization`, `Organization` | R |
-| OpenMRS patient UUID | – | `Patient.identifier` (system: openmrs) | R |
-| Unique ID (NDR, 12-digit) | Initial #2 | `Patient.identifier` | R |
-| Hospital number | Initial #1 | `Patient.identifier` | R |
-| ART/Care card number | Initial header | `Patient.identifier` | O |
-| Surname, other names | #4 | `Patient.name` | R |
-| Sex | #14 | `Patient.gender` | R |
-| DOB (+ estimated flag), Age | #15, #16 | `Patient.birthDate` (+ extension `dob-estimated`) | R |
-| Address | #5 | `Patient.address` | R |
-| Phone | #9 | `Patient.telecom` | R (at least one of phone/NOK phone) |
-| Next of kin: name, phone, relationship | #10–12 | `Patient.contact` | R (name) |
-| Marital status, occupation, education | #6–8 | `Patient.maritalStatus` / extensions | O |
-| Mother's Unique ID (infants) | #17 | `Patient.link` / identifier | O |
-
-### 4.2 HIV care history
-| Field | Source | FHIR | Req |
-|---|---|---|---|
-| Date enrolled in HIV care | #3 | `EpisodeOfCare.period.start` (HIV programme) | R |
-| Date of confirmed HIV diagnosis | #19 | `Condition.onsetDateTime` (HIV) | R |
-| Prior ART / transfer-in info | #22, #24 | `Observation` | O |
-| **ART start date** | #28 | `MedicationStatement.effectivePeriod.start` (first ART) or `Observation` | R |
-| First ART regimen | #29 | `MedicationStatement` (regimen code) | O |
-| WHO clinical stage (at start & latest) | #25, Follow-up E | `Observation` | R (latest) |
-| CD4 at start + latest CD4 | #26, Follow-up | `Observation` | O |
-| Regimen substitutions/switches (date, reason, new regimen) | #35–47 | `MedicationStatement` history | O |
-| DR genotype result | #41 | `Observation` | O |
-| KP typology | #23 | **Not sent by default** (data minimisation) | – **[OPEN]** |
-
-### 4.3 Current treatment (needed to dispense)
-| Field | Source | FHIR | Req |
-|---|---|---|---|
-| **Current ART regimen code + line** (e.g. 1a, 4a, "1aP") | Follow-up E19/E20 | `MedicationStatement` / `MedicationRequest` | R |
-| ARV drugs prescribed: drug, dose, frequency, duration (months), quantity | Follow-up ARV Drugs | `MedicationRequest` (dosageInstruction, dispenseRequest) | R |
-| Last visit date, **last drug pick-up date**, refill duration | Follow-up | `Encounter`, `MedicationDispense` | R |
-| **Next appointment date** | Follow-up | `Appointment` | R |
-| Adherence level (G/F/P) + reasons | Follow-up | `Observation` | O |
-| Cotrimoxazole & TB Preventive Therapy (drug, dose, dates) | #33, E21 | `MedicationStatement` | O |
-| Other drugs prescribed | Follow-up | `MedicationStatement` | O |
-| Months on ART | Follow-up | derived | – |
-| **DSD status + date devolved** (CBM1) | Follow-up E18 | `EpisodeOfCare` (type DSD-CBM1, period.start = date devolved) | R |
-| **Assigned pharmacy** | Story | `EpisodeOfCare` extension `assigned-pharmacy` → `Organization` | R |
-| Devolving clinician | – | `EpisodeOfCare.careManager` → `Practitioner` | O |
-
-### 4.4 Clinical safety (drug-choice relevant)
-| Field | Source | FHIR | Req |
-|---|---|---|---|
-| **Weight (kg)**, height/length (cm), BMI / MUAC code | #30–32 / E3–E5 | `Observation` (LOINC 29463-7, 8302-2, 39156-5) | R (weight) |
-| **Blood pressure** | Follow-up | `Observation` panel (LOINC 85354-9) | O |
-| **Drug allergies** (substance, reaction, severity) | #54 | `AllergyIntolerance` | R (send empty list = none known) |
-| Pregnancy / breastfeeding status (+EDD) | E7 | `Observation` | R for females of childbearing age |
-| Family planning status | E8 | `Observation` | O |
-| TB status | E11 | `Observation` | R |
-| Hepatitis B/C status | E14 | `Observation` | O (relevant to TDF/3TC regimens) |
-| Cryptococcal status, cervical cancer screening | E12, E13 | `Observation` | O |
-| Other OIs / problems, side effects noted | E15, E16 | `Condition`, `AdverseEvent` | O |
-| Pediatric/adolescent disclosure status | E9 | `Observation` | O |
-| Insurance coverage | E30 | `Coverage` | O |
-| Other tests: creatinine, ALT/AST, HB/PCV, RBS | E27/E28 | `Observation` (latest + date) | O |
-
-### 4.5 Viral load (drives the VL rule)
-| Field | Source | FHIR | Req |
-|---|---|---|---|
-| **Last VL result (copies/ml)** | Lab form | `Observation` (LOINC 20447-9, `valueQuantity` copies/mL; or "LDL"/"<20" via `valueString` + interpretation) | R |
-| **VL sample collection date** | Lab form | `Observation.effectiveDateTime` | R |
-| Result released date | Lab form | `Observation.issued` | O |
-| Indication (baseline / routine / targeted / confirmation) | E27 / Lab | `Observation.reasonCode` (extension) | O |
-| EAC for VL > 1000 | E27c | `Observation` | O |
-| Next VL due date | computed by CPMRS from sample date + 12 months; OpenMRS may send its own for cross-check | – | – |
-
-> VL history (last 2–3 results) is accepted; the latest by sample date is authoritative.
-
-> **Not sent:** biometrics, KP typology, cause of death details, free-text clinical notes, signatures.
+Minimum required for acceptance (T1 highlights): identifiers and demographics, DSD = CBM1 + assigned pharmacy + date devolved, ART start date, current regimen and ARV drugs (dose, duration, quantity), last visit / last pick-up / next appointment dates, weight, WHO stage, TB status, pregnancy/breastfeeding status (females 10–49), new OIs and side effects, drug allergies (or explicit "none known"), and the latest viral load with its specimen collection date.
 
 ---
 
