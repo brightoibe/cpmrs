@@ -30,14 +30,14 @@ The national paper form has **Part A (referral slip)**, filled by the referring 
 | BR4 | **Prefilled Part A** from the client record and the source form: name, code/unique ID/hospital no., address, phone, age, sex, HIV status, referring unit/facility (the pharmacy), person referring and designation (the logged-in user), date (encounter date). Editable only where the paper form is free text. |
 | BR5 | **HIV status** is one of: *Negative*, *Known positive not on ART*, *Known positive on ART*, *New positive*. It is **suggested by CPMRS** (HTS final status, ART enrolment) and the user can change it. |
 | BR6 | **Services needed** use the 31 national service categories (§4). One service per referral. Service **30. Discontinued from DSD** requires one or more of the reasons a–i. Service **31. Others** requires a text description. |
-| BR7 | **Receiving organisation** is chosen from the **facility/organisation registry** (name, address, phone, optional OpenMRS delivery mode) or entered as free text for an organisation not on the platform (e.g. a CBO, legal-aid office). |
+| BR7 | **Receiving facility (decided):** only **facilities** are receiving organisations, chosen from the **supported-sites list** maintained by IHVN System Administrators (name, code, address, phone, OpenMRS endpoint and delivery mode). CBOs and other organisations are out of scope. See Q15/Q16 for the list's loading and for non-supported sites. |
 | BR8 | **Part B** is recorded by the **referring pharmacy**, copying from the returned paper slip. Whether OpenMRS sends the outcome back electronically is **deferred** (decided: later). Each Part B row = *service provided*, *completed Y/N*, *type of follow-up needed*, with date, name of service provider, phone and comments. |
 | BR9 | **Pharmacies refer to any of the 31 services (decided), but receive clients only from OpenMRS.** There is no "incoming referral" form in CPMRS. Clients arrive through the OpenMRS push (F06, devolution to a pharmacy). Receiving paper referrals from other organisations is out of scope. |
 | BR10 | **Edit rules** are as for all forms: creator edits at any time, with *Updated by / Date updated* and a field-level change log (F12 BR10). Once Part B is recorded the status is derived from it, so changing Part B updates the status and the history. |
-| BR11 | **Referral slip printing:** Part A is printed or saved as PDF as **one slip listing all services** (BR1), in the layout of the national form (HTS 005), plus a blank Part B for the receiving organisation. **No QR code (decided).** Printing is audit-logged. Whether the layout must match the paper form exactly is still open (Q4). |
+| BR11 | **Referral slip printing:** Part A is printed or saved as PDF as **one slip listing all services** (BR1), in a clean CPMRS layout that carries **the same fields** as the national form (HTS 005); it need not be identical (decided), plus a blank Part B for the receiving facility. **No QR code (decided).** Printing is audit-logged. |
 | BR12 | **Referral is free (programme service)**, billing class `PROGRAMME`, 0.00 (F13). |
 | BR13 | **Follow-up:** referrals still `issued` or `sent` appear on the client dashboard and in a **Referral worklist** for the pharmacy. The overdue alert threshold is **deferred** (decided); until set, the worklist is sorted by age with no alert. |
-| BR15 | **Attached service forms (decided).** For **HIV-positive** clients and **presumptive TB** clients, the referral is sent **together with the service forms** that led to it: the HTS form response (positive) and the TB screening response (presumptive TB), including their extracted Observations. Which forms are attached is **configurable per referral service** (§6.1), so the admin can add rules later. Other referrals send the referral only. Viral load and the clinical summary are **not** part of this package (not requested). |
+| BR15 | **Attached service forms (decided).** For **HIV-positive** clients and **presumptive TB** clients, the referral is sent **together with the service forms** that led to it: the **whole HTS form response** (positive, or presumptive TB found on the HTS form; decided: send all of it, including risk and sexual-history answers) and the TB screening response (presumptive TB on a separate TB form), including their extracted Observations. Which forms are attached is **configurable per referral service** (§6.1), so the admin can add rules later. Other referrals send the referral only. Viral load and the clinical summary are **not** part of this package (not requested). |
 | BR14 | **Confidentiality:** the HIV status and reason are sensitive. Only users with access to the form see them; only the **minimum data** needed (§6) goes to the facility, and only if the client **agreed to share** (consent item). |
 
 ---
@@ -59,7 +59,7 @@ The national paper form has **Part A (referral slip)**, filled by the referring 
 | `ref.referring_org` | Referring facility/organisation: name, address, phone | read-only | Pharmacy |
 | `ref.referred_to_unit` | Referred to (unit/department) | string | |
 | `ref.contact_person` | Name of contact person | string | |
-| `ref.receiving_org` | Receiving facility/organisation: name, address, phone | registry pick or free text | BR7 |
+| `ref.receiving_org` | Receiving facility: name, address, phone | pick from supported sites | BR7 |
 | `ref.service` | **Services needed** | multi-choice of 31 (§4) | one referral record per selected service (BR1); all listed on one slip |
 | `ref.dsd_reasons` | Reason for discontinuation from DSD | multi-choice a–i | only when service = 30 |
 | `ref.dsd_reason_other` | Others (specify) | string | when reason *i* or service = 31 |
@@ -70,7 +70,7 @@ The national paper form has **Part A (referral slip)**, filled by the referring 
 ### 3.2 Part B: Services provided (`referral.b`)
 | Code | Label | Type |
 |---|---|---|
-| `refb.org` | Name and address of facility/organisation providing the service | string/registry pick |
+| `refb.org` | Name and address of facility providing the service | facility pick |
 | `refb.date` | Date | date |
 | `refb.client_name` | Client name | read-only |
 | `refb.services` | **Services provided** (rows): *List services provided*, *Service completed as requested? Y/N*, *Type of follow-up needed* | repeating group |
@@ -150,7 +150,7 @@ Follows F12a §6.2 (decided: FHIR or REST JSON, sent at the next sync, asynchron
 | **Client dashboard → Referrals** | List: referral no., service, receiving org, date, status badge (issued/sent/completed/not completed), Part B summary |
 | **Referral worklist** (pharmacy) | Open referrals sorted by age, filter by status/service, **Record Part B**, **Retry sending**, **Trace client** |
 | **Record Part B** | Rows of services provided, completed Y/N, follow-up, date, provider, comments |
-| **Admin** | Service list, facility/organisation registry, delivery mode, attached-form rules per service |
+| **Admin** | Service list, supported-sites list, delivery mode, attached-form rules per service |
 
 ---
 
@@ -164,7 +164,7 @@ Follows F12a §6.2 (decided: FHIR or REST JSON, sent at the next sync, asynchron
 | `referral_attached_response` | referral_id, form_response_id |
 | `referral_dsd_reason` | referral_id, reason_code (a–i), other_text |
 | `referral_service_provided` | referral_id, service_text, completed (Y/N), follow_up_type |
-| `organisation` | id, name, type (`FACILITY`/`CBO`/`OTHER`), address, phone, openmrs_base_url, delivery_mode, active |
+| `facility` (shared with F06; extended here) | id, code, name, state, lga, address, phone, openmrs_base_url, delivery_mode (`FHIR`/`REST_JSON`), supported (bool), active |
 | `referral_delivery_log` | referral_id, attempt_at, mode, outcome, message |
 
 Part A and Part B answers are stored as F12 `form_response` rows (`QuestionnaireResponse`); `referral` holds the workflow state and links.
@@ -173,7 +173,7 @@ Part A and Part B answers are stored as F12 `form_response` rows (`Questionnaire
 
 ## 9. Offline and sync
 - Referrals, prints and Part B are created offline; the slip prints without internet (the device needs a printer, or save as PDF).
-- Delivery to OpenMRS needs internet and happens at the next sync. Facility registry and service list are synced down.
+- Delivery to OpenMRS needs internet and happens at the next sync. The supported-sites list and service list are synced down.
 - Append-only: new revision per edit, same as F12.
 
 ---
@@ -254,7 +254,7 @@ Feature: Client referrals (HTS 005)
 
 ## 11. Open questions
 
-**Answered:** pharmacies refer to any of the 31 services and receive clients only from OpenMRS (BR9); for HIV-positive and presumptive TB clients the referral goes with the service forms (BR15); no QR code; electronic *entered by* replaces the signature; one slip lists all services (BR1); the consent-to-share item stays. Red boxes ignored.
+**Answered:** pharmacies refer to any of the 31 services and receive clients only from OpenMRS (BR9); for HIV-positive and presumptive TB clients the referral goes with the service forms (BR15), **the whole HTS form** being sent; no QR code; electronic *entered by* replaces the signature; one slip lists all services (BR1); the consent-to-share item stays; **receiving organisations are only facilities, from the supported-sites list maintained by IHVN admins** (BR7); the slip does not have to match the paper layout exactly, only carry the same fields (BR11). Red boxes ignored.
 
 **Deferred (decided: "we will figure this out later" / "leave for the future"):** electronic return of Part B from OpenMRS; overdue and expiry limits; what happens to the client's active status and dispensing when returned to facility (service 30); the exact definition of presumptive TB, and whether a separate TB screening form follows the same rule.
 
@@ -262,6 +262,5 @@ Feature: Client referrals (HTS 005)
 
 | # | Question |
 |---|---|
-| Q4 | **Slip layout:** must the printed slip match the paper form exactly (A4), or is a clean CPMRS layout with the same fields acceptable? |
-| Q7 | **Receiving organisation registry:** only facilities (from the OpenMRS facility list), or also CBOs, legal-aid and other organisations? Who maintains the list? |
-| Q11 | **Presumptive TB found inside the HTS form:** send the whole HTS form, or only the TB screening section? (HTS also holds sensitive sexual-history answers.) |
+| Q15 | **Supported-sites list:** how is it loaded (import of a facility list, e.g. with DATIM codes, or typed in by admins), and what does each site need (code, name, state/LGA, address, phone, OpenMRS endpoint and delivery mode FHIR/REST)? This list is shared with F06 (pharmacy ↔ facility linking). |
+| Q16 | **Referral to a facility that is not a supported site** (e.g. client lives elsewhere): block it, or allow a free-text facility with a paper slip only? |

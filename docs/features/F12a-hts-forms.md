@@ -206,7 +206,7 @@ Offline duplicate prevention (server-allocated number blocks per device and peri
 ## 6. Facility referral (positive result → OpenMRS) 
 
 ### 6.1 Referral form
-The referral uses the **national Client Referral Form (HTS 005, July 2021)**, now fully specified in [F18 Referrals](F18-referrals.md): Part A (referral slip, with the 31 service categories, one referral per service) and Part B (services provided, returned by the receiving organisation). It is **opened automatically** (prefilled) after an HTS form with final status Positive (service **2 ART**, plus **4 PMTCT** if pregnant, **15 Recency test confirmation** if needed), and can also be opened from the dashboard. The delivery rules in §6.2 apply to it.
+The referral uses the **national Client Referral Form (HTS 005, July 2021)**, now fully specified in [F18 Referrals](F18-referrals.md): Part A (referral slip, with the 31 service categories, all services on one slip) and Part B (services provided, returned by the receiving facility). For a positive result the **whole HTS form** goes with the referral. It is **opened automatically** (prefilled) after an HTS form with final status Positive (service **2 ART**, plus **4 PMTCT** if pregnant, **15 Recency test confirmation** if needed), and can also be opened from the dashboard. The delivery rules in §6.2 apply to it.
 
 Feedback from the facility (Part B returned electronically) is a later release (F18 Q5).
 
@@ -338,7 +338,7 @@ Feature: HTS form on the platform
 | Q8 | *Category of clients*: options? (blank on the form) |
 | Q9 | **Index testing:** is index contact elicitation needed in pharmacies in release 1 (out of scope for now)? |
 | Q10 | ~~Referral form~~ **Answered:** HTS 005 supplied; see [F18](F18-referrals.md). |
-| Q11 | ~~What goes to OpenMRS~~ **Answered:** referral plus the service forms for positive and presumptive TB clients (F18 BR15). Open: whole HTS form or only the TB section for presumptive TB (F18 Q11). |
+| Q11 | ~~What goes to OpenMRS~~ **Answered:** referral plus the service forms for positive and presumptive TB clients; the whole HTS form is sent (F18 BR15). |
 | Q12 | When the client is not in the facility's OpenMRS, will the OpenMRS side create the patient from the referral? Who owns the matching rules? |
 | Q13 | Do you have the **national/PEPFAR HTS data dictionary** (codes for each HTS variable)? |
 | Q14 | Does CPMRS need to send **HTS reporting** (e.g. DHIS2/NDR counts)? Out of scope for now. |
